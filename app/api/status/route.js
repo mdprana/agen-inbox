@@ -4,8 +4,8 @@ export async function POST(request) {
   try {
     checkOrigin(request);
     const session = await requireSheets();
-    const {email, status} = await jsonBody(request);
+    const {email, status, field} = await jsonBody(request);
     if (typeof email !== 'string' || typeof status !== 'string') throw new Error('Email dan status wajib diisi.');
-    return Response.json(await writeStatus(session, email, status), {headers:{'Cache-Control':'no-store'}});
+    return Response.json(await writeStatus(session, email, status, field || 'status'), {headers:{'Cache-Control':'no-store'}});
   } catch(e) { return errorResponse(e); }
 }
