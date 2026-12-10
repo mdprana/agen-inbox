@@ -113,14 +113,17 @@ export default function Home() {
     api('/api/inbox?email='+encodeURIComponent(selected.email)).then(data=>{if(active){setMessages(data.messages);setLimited(data.limited);}}).catch(e=>{if(active){setMailError(e.message);setMailFailed(true);}}).finally(()=>{if(active)setMailLoading(false);});
     return ()=>{active=false;};
   },[selected?.email,mailVersion]);
+  useEffect(()=>{setChoice('');setNotice('');},[selected?.sheet]);
   useEffect(()=>{if(mobileDetail)detailHeading.current?.focus();},[mobileDetail,selected?.email,selected?.sheet]);
   async function submit(event) {
     event.preventDefault();if(!selected || !choice || saving)return;
+    const target=selected;
     setSaving(true);setError('');setNotice('');
     try {
-      const result=await api('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:selected.email,status:choice})});
-      setAgents(rows=>rows.map(a=>a.email===result.email?{...a,status:result.status}:a));
-      setSelected(a=>({...a,status:result.status}));setNotice('Status '+result.status+' tersimpan di Google Sheets.');
+      const result=await api('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:target.email,sheet:target.sheet,status:choice})});
+      if(result.email!==target.email || result.sheet!==target.sheet)throw new Error('Permintaan gagal.');
+      setAgents(rows=>rows.map(a=>a.email===result.email && a.sheet===result.sheet?{...a,status:result.status}:a));
+      setSelected(a=>a?.email===target.email && a?.sheet===target.sheet?{...a,status:result.status}:a);setNotice('Status '+result.status+' tersimpan di Google Sheets.');
     } catch(e) {setError(e.message);} finally {setSaving(false);}
   }
   async function logout() {
